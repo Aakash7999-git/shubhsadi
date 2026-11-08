@@ -1,0 +1,29 @@
+# ShubhSadi – Rishtey Jo Dil Se Judey
+# Robots directive for public crawlability while protecting private demo routes
+
+User-agent: *
+Allow: /$
+Allow: /about
+Allow: /how-it-works
+Allow: /community
+Allow: /foundation
+Allow: /pricing
+Allow: /contact
+Allow: /donate
+Allow: /matches
+
+# Protect private account, dashboard, admin, and authentication pages
+Disallow: /dashboard/
+Disallow: /dashboard
+Disallow: /profile/
+Disallow: /profile
+Disallow: /account
+Disallow: /admin/
+Disallow: /admin
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /registration-success
+
+Sitemap: https://shubhsadi.com/sitemap.xml
+
