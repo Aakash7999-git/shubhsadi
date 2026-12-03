@@ -1,6 +1,6 @@
 import { translations } from './i18n/translations.js'
 import { FOUNDATION_CONFIG } from './data/donationConfig.js'
-import { aboutImage, donationImage, heroImage, impactImages, serviceImages } from './data/websiteImages.js'
+import { aboutImage, donationImage, foundationImage, heroImage, impactImages, serviceImages } from './data/websiteImages.js'
 import { publicAsset } from './utils/publicAsset.js'
 import './styles/global.css'
 
@@ -139,7 +139,6 @@ function renderPageHeader(copy, page, path) {
         <span class="breadcrumb-crumb">${internalLink('/', escapeHtml(copy.nav.home), 'breadcrumb-link')}</span>
         <span class="breadcrumb-crumb"><span class="breadcrumb-divider" aria-hidden="true">›</span><span aria-current="page" class="breadcrumb-active">${escapeHtml(page.eyebrow)}</span></span>
       </nav>
-      <p class="page-header-eyebrow">${escapeHtml(page.eyebrow)}</p>
       <h1 class="page-header-title">${escapeHtml(page.title)}</h1>
       <p class="page-header-lead">${escapeHtml(page.lead)}</p>
     </header>`
@@ -189,7 +188,7 @@ function renderHome(copy) {
         <section class="foundation-mission section-pad">
           <div class="container">
             ${renderSectionHeading(pageCopy.missionEyebrow, pageCopy.missionTitle, pageCopy.missionCopy)}
-            <figure class="foundation-mission-image">${image('images/wedding/wedding-ritual.jpg', pageCopy.missionImageAlt)}<figcaption>${escapeHtml(copy.common.illustrative)}</figcaption></figure>
+            <figure class="foundation-mission-image">${image(foundationImage, pageCopy.missionImageAlt)}<figcaption>${escapeHtml(copy.common.illustrative)}</figcaption></figure>
             <div class="foundation-mission-grid">
               <article class="foundation-statement-card"><span class="statement-mark" aria-hidden="true">01</span><p class="eyebrow">${escapeHtml(pageCopy.missionLabel)}</p><h3>${escapeHtml(pageCopy.missionCardTitle)}</h3><p>${escapeHtml(pageCopy.missionCardCopy)}</p></article>
               <article class="foundation-statement-card foundation-statement-card-dark"><span class="statement-mark" aria-hidden="true">02</span><p class="eyebrow">${escapeHtml(pageCopy.visionLabel)}</p><h3>${escapeHtml(pageCopy.visionCardTitle)}</h3><p>${escapeHtml(pageCopy.visionCardCopy)}</p></article>
@@ -220,7 +219,7 @@ function renderHome(copy) {
             </div>
             <div class="foundation-gallery-grid">
               ${impactImages.map((path, index) => `
-                <figure class="foundation-gallery-item foundation-gallery-item-${index + 1}">
+                <figure class="foundation-gallery-item">
                   ${image(path, copy.pages.impact.gallery[index][1])}
                   <figcaption>${escapeHtml(copy.common.illustrative)}</figcaption>
                 </figure>`).join('')}
@@ -230,7 +229,7 @@ function renderHome(copy) {
 
         <section class="foundation-contribution section-pad">
           <div class="container foundation-contribution-inner">
-            <figure class="foundation-contribution-visual">${image(donationImage, copy.pages.impact.gallery[1][1])}<figcaption>${escapeHtml(copy.common.illustrative)}</figcaption></figure>
+            <figure class="foundation-contribution-visual">${image(donationImage, pageCopy.donationImageAlt)}<figcaption>${escapeHtml(copy.common.illustrative)}</figcaption></figure>
             <div class="foundation-contribution-copy"><p class="eyebrow">${escapeHtml(pageCopy.contributionEyebrow)}</p><h2>${escapeHtml(pageCopy.contributionTitle)}</h2><p>${escapeHtml(pageCopy.contributionCopy)}</p></div>
             ${internalLink('/donate', escapeHtml(copy.common.donationInfo), 'button button-primary')}
           </div>
@@ -345,7 +344,7 @@ function renderDonation(copy) {
         <section class="donation-use-section" aria-label="${escapeHtml(page.usesEyebrow)}"><div class="donation-use-grid">
           ${page.useCards.map(([title, description, alt], index) => `<article class="donation-use-card"><div class="donation-use-image">${image(serviceImages[index], alt)}</div><div class="donation-use-copy"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(description)}</p></div></article>`).join('')}
         </div></section>
-        <figure class="donation-story-image">${image(donationImage, copy.pages.impact.gallery[1][1])}<figcaption>${escapeHtml(copy.common.illustrative)}</figcaption></figure>
+        <figure class="donation-story-image">${image(donationImage, copy.home.donationImageAlt)}<figcaption>${escapeHtml(copy.common.illustrative)}</figcaption></figure>
         <div class="donation-verification-note" role="note"><strong>${escapeHtml(page.verifyTitle)}</strong><span>${escapeHtml(page.verifyCopy)}</span></div>
         <section class="donation-payment-grid" id="payment-section" aria-label="${escapeHtml(page.bankTitle)}">
           <article class="donation-payment-card qr-payment-card">

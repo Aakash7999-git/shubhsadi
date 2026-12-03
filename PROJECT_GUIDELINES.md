@@ -35,6 +35,19 @@ ShubhSadi is a social welfare initiative dedicated to helping financially disadv
 - Clearly mark illustrative images; never imply they show ShubhSadi beneficiaries or completed work without evidence and consent.
 - Confirm each image’s license and permitted use before publishing.
 - Use descriptive alt text, responsive sizing, and lazy loading for below-the-fold imagery.
+- The seven new photos are locally hosted Pexels images. Their source IDs and photographers are recorded below; review the [Pexels license](https://www.pexels.com/license/) before reuse or replacement.
+
+### Current illustrative photo sources
+
+| Local file | Pexels photo ID | Photographer | Subject |
+| --- | --- | --- | --- |
+| `public/images/foundation/community-wedding-ceremony.jpg` | 19569601 | Rohit Photography | Newlyweds and family celebrating with flower petals |
+| `public/images/couples/indian-wedding-couple-portrait.jpg` | 13078094 | Hardik Prajapati | Couple portrait in traditional wedding attire |
+| `public/images/couples/outdoor-indian-wedding-couple.jpg` | 35069916 | Ankush Chaure | Outdoor portrait of a traditional Indian wedding couple |
+| `public/images/wedding/indian-wedding-guests-celebration.jpg` | 31832661 | Khaas Photographer | Guests celebrating at an Indian wedding |
+| `public/images/wedding/community-wedding-ceremony.jpg` | 32878569 | Christy Chacko | Newlyweds and guests at a wedding ceremony |
+| `public/images/wedding/haldi-couple-ceremony.jpg` | 12153938 | Camera Treasure | Couple at a haldi ceremony |
+| `public/images/wedding/indian-wedding-couple-petals.jpg` | 35267192 | Bonaventure Fernandez | Newlyweds and friends celebrating with flower petals |
 
 ## Design and accessibility
 

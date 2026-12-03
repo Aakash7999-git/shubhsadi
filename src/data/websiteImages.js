@@ -1,17 +1,16 @@
 export const serviceImages = [
+  'images/couples/indian-wedding-couple-portrait.jpg',
+  'images/couples/outdoor-indian-wedding-couple.jpg',
   'images/wedding/wedding-ritual.jpg',
-  'images/couples/couple-story-1.jpg',
-  'images/couples/couple-story-2.jpg',
-  'images/foundation/foundation-community.jpg',
+  'images/wedding/indian-wedding-guests-celebration.jpg',
 ]
 
 export const impactImages = [
-  'images/couples/couple-story-1.jpg',
-  'images/couples/couple-story-2.jpg',
-  'images/wedding/wedding-ritual.jpg',
-  'images/foundation/foundation-community.jpg',
+  'images/wedding/community-wedding-ceremony.jpg',
+  'images/wedding/haldi-couple-ceremony.jpg',
 ]
 
-export const aboutImage = 'images/couples/couple-story-1.jpg'
-export const donationImage = 'images/couples/couple-story-2.jpg'
+export const aboutImage = 'images/couples/outdoor-indian-wedding-couple.jpg'
+export const donationImage = 'images/wedding/indian-wedding-couple-petals.jpg'
+export const foundationImage = 'images/foundation/community-wedding-ceremony.jpg'
 export const heroImage = 'images/backgrounds/landing_page.png'
