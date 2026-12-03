@@ -14,4 +14,4 @@ export const impactImages = [
 
 export const aboutImage = 'images/couples/couple-story-1.jpg'
 export const donationImage = 'images/couples/couple-story-2.jpg'
-export const heroImage = null
+export const heroImage = 'images/backgrounds/landing_page.png'

@@ -54,8 +54,7 @@ function currentPath() {
 function internalLink(path, label, className = '') {
   const current = currentPath()
   const active = path === current ? ' active' : ''
-  const donateClass = path === '/donate' && className.includes('nav-link') ? ' donate-nav-link' : ''
-  return `<a data-route href="${escapeHtml(routeHref(path))}" class="${escapeHtml(className)}${active}${donateClass}"${path === current ? ' aria-current="page"' : ''}>${label}</a>`
+  return `<a data-route href="${escapeHtml(routeHref(path))}" class="${escapeHtml(className)}${active}"${path === current ? ' aria-current="page"' : ''}>${label}</a>`
 }
 
 function image(path, alt, className = '', loading = 'lazy') {
@@ -77,7 +76,6 @@ function renderHeader(copy) {
     ['/about', copy.nav.about],
     ['/services', copy.nav.services],
     ['/impact', copy.nav.impact],
-    ['/donate', copy.nav.donate],
     ['/contact', copy.nav.contact],
   ]
 
@@ -463,7 +461,7 @@ function render() {
     <div class="site-shell">
       ${renderHeader(copy)}
       <div class="global-floating-donate-wrapper">
-        <a data-route class="global-floating-donate-btn" href="${escapeHtml(routeHref('/donate'))}" aria-label="${escapeHtml(copy.floatingDonate)}"><span class="floating-donate-icon" aria-hidden="true">✦</span><span class="floating-donate-label-desktop">${escapeHtml(copy.common.donateNow || copy.nav.donate)}</span><span class="floating-donate-label-mobile">${escapeHtml(copy.nav.donate)}</span></a>
+        <a data-route class="global-floating-donate-btn" href="${escapeHtml(routeHref('/donate'))}" aria-label="${escapeHtml(copy.home.donateNow)}"><span class="floating-donate-icon" aria-hidden="true">✦</span><span>${escapeHtml(copy.home.donateNow)}</span></a>
       </div>
       <main id="main-content" class="site-main">${page.content}</main>
       ${renderFooter(copy)}
