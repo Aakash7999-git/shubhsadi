@@ -10,6 +10,7 @@ export const translations = {
       about: 'About Us',
       services: 'Our Services',
       impact: 'Our Impact',
+      donate: 'Donate',
       contact: 'Contact Us',
     },
     common: {
@@ -402,6 +403,7 @@ export const translations = {
       about: 'हमारे बारे में',
       services: 'हमारी सेवाएँ',
       impact: 'हमारा प्रभाव',
+      donate: 'दान करें',
       contact: 'संपर्क करें',
     },
     common: {

@@ -85,11 +85,12 @@ function renderLanguageSwitcher(copy) {
 
 function renderHeader(copy) {
   const navItems = [
-    ['/', copy.nav.home],
-    ['/about', copy.nav.about],
-    ['/services', copy.nav.services],
-    ['/impact', copy.nav.impact],
-    ['/contact', copy.nav.contact],
+    ['/', copy.nav.home, false],
+    ['/about', copy.nav.about, false],
+    ['/services', copy.nav.services, false],
+    ['/impact', copy.nav.impact, false],
+    ['/donate', copy.nav.donate, true],
+    ['/contact', copy.nav.contact, false],
   ]
 
   return `
@@ -107,7 +108,7 @@ function renderHeader(copy) {
         </div>
         <button class="nav-overlay" type="button" data-menu-overlay aria-label="${escapeHtml(copy.common.closeNavigationOverlay)}"${menuOpen ? '' : ' hidden'}></button>
         <nav id="primary-navigation" class="primary-nav${menuOpen ? ' is-open' : ''}" aria-label="${escapeHtml(copy.common.primaryNavigation)}">
-          ${navItems.map(([path, label]) => internalLink(path, escapeHtml(label), 'nav-link')).join('')}
+          ${navItems.map(([path, label, mobileOnly]) => internalLink(path, escapeHtml(label), mobileOnly ? 'nav-link mobile-only-nav-link' : 'nav-link')).join('')}
           ${renderLanguageSwitcher(copy)}
         </nav>
       </div>
@@ -990,7 +991,7 @@ function render() {
   document.body.classList.toggle('menu-is-open', menuOpen)
 }
 
-function setMenuOpen(isOpen) {
+function setMenuOpen(isOpen, restoreFocus = false) {
   menuOpen = isOpen
   const nav = document.querySelector('#primary-navigation')
   const toggle = document.querySelector('[data-menu-toggle]')
@@ -1003,6 +1004,11 @@ function setMenuOpen(isOpen) {
   toggle.setAttribute('aria-label', menuOpen ? copy.common.closeNavigation : copy.common.openNavigation)
   overlay.hidden = !menuOpen
   document.body.classList.toggle('menu-is-open', menuOpen)
+  if (menuOpen) {
+    nav.scrollTop = 0
+  } else if (restoreFocus) {
+    toggle.focus()
+  }
 }
 
 function setLanguage(nextLanguage) {
@@ -1165,7 +1171,7 @@ window.addEventListener('scroll', () => {
 }, { passive: true })
 
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && menuOpen) setMenuOpen(false)
+  if (event.key === 'Escape' && menuOpen) setMenuOpen(false, true)
 })
 
 render()
