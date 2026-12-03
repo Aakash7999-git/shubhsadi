@@ -1,6 +1,14 @@
 import { translations } from './i18n/translations.js'
 import { FOUNDATION_CONFIG } from './data/donationConfig.js'
-import { aboutImage, donationImage, foundationImage, heroImage, impactImages, serviceImages } from './data/websiteImages.js'
+import {
+  aboutImage,
+  donationImage,
+  heroImage,
+  impactImages,
+  missionImage,
+  samuhikVivahImage,
+  serviceImages,
+} from './data/websiteImages.js'
 import { publicAsset } from './utils/publicAsset.js'
 import './styles/global.css'
 
@@ -37,8 +45,10 @@ function messages() {
 }
 
 function routeHref(path) {
-  const cleanPath = path.replace(/^\/+/, '')
-  return cleanPath ? `${basePath}${cleanPath}` : basePath
+  const [rawPath, rawHash] = path.split('#')
+  const cleanPath = rawPath.replace(/^\/+/, '')
+  const baseHref = cleanPath ? `${basePath}${cleanPath}` : basePath
+  return rawHash ? `${baseHref}#${rawHash}` : baseHref
 }
 
 function currentPath() {
@@ -53,12 +63,15 @@ function currentPath() {
 
 function internalLink(path, label, className = '') {
   const current = currentPath()
-  const active = path === current ? ' active' : ''
-  return `<a data-route href="${escapeHtml(routeHref(path))}" class="${escapeHtml(className)}${active}"${path === current ? ' aria-current="page"' : ''}>${label}</a>`
+  const baseOnly = path.split('#')[0] || '/'
+  const active = baseOnly === current && !path.includes('#') ? ' active' : ''
+  return `<a data-route href="${escapeHtml(routeHref(path))}" class="${escapeHtml(className)}${active}"${active ? ' aria-current="page"' : ''}>${label}</a>`
 }
 
-function image(path, alt, className = '', loading = 'lazy') {
-  return `<img${className ? ` class="${escapeHtml(className)}"` : ''} src="${escapeHtml(publicAsset(path))}" alt="${escapeHtml(alt)}" loading="${loading}" decoding="async">`
+function image(asset, alt, className = '', loading = 'lazy') {
+  const src = typeof asset === 'string' ? asset : asset.src
+  const posStyle = typeof asset === 'object' && asset.pos ? ` style="object-position: ${escapeHtml(asset.pos)};"` : ''
+  return `<img${className ? ` class="${escapeHtml(className)}"` : ''} src="${escapeHtml(publicAsset(src))}" alt="${escapeHtml(alt)}" loading="${loading}" decoding="async"${posStyle}>`
 }
 
 function renderLanguageSwitcher(copy) {
@@ -102,10 +115,28 @@ function renderHeader(copy) {
 }
 
 function renderFooter(copy) {
-  const columns = [
-    [copy.footer.explore, [[copy.nav.about, '/about'], [copy.nav.services, '/services'], [copy.nav.impact, '/impact']]],
-    [copy.footer.takePart, [[copy.common.supportMission, '/donate'], [copy.nav.contact, '/contact']]],
-    [copy.footer.information, [[copy.footer.privacy, '/privacy'], [copy.footer.terms, '/terms']]],
+  const contact = FOUNDATION_CONFIG.contact
+  const quickLinks = [
+    [copy.nav.home, '/'],
+    [copy.nav.about, '/about'],
+    [copy.nav.impact, '/impact'],
+    [copy.nav.contact, '/contact'],
+  ]
+  const serviceLinks = [
+    [copy.nav.services, '/services'],
+    [copy.footer.samuhikVivah, '/#samuhik-vivah'],
+    [copy.common.supportMission, '/donate'],
+    [copy.common.donateNow, '/donate#payment-section'],
+  ]
+  const infoLinks = [
+    [copy.footer.privacy, '/privacy'],
+    [copy.footer.terms, '/terms'],
+  ]
+
+  const socialEntries = [
+    ['Facebook', contact.social?.facebook],
+    ['Instagram', contact.social?.instagram],
+    ['YouTube', contact.social?.youtube],
   ]
 
   return `
@@ -119,11 +150,22 @@ function renderFooter(copy) {
           <p>${escapeHtml(copy.footer.description)}</p>
           <span class="footer-note">${escapeHtml(copy.footer.note)}</span>
         </div>
-        ${columns.map(([title, links]) => `
-          <div>
-            <h3>${escapeHtml(title)}</h3>
-            ${links.map(([label, path]) => internalLink(path, escapeHtml(label))).join('')}
-          </div>`).join('')}
+        <div>
+          <h3>${escapeHtml(copy.footer.quickLinks)}</h3>
+          ${quickLinks.map(([label, path]) => internalLink(path, escapeHtml(label))).join('')}
+        </div>
+        <div>
+          <h3>${escapeHtml(copy.footer.servicesMission)}</h3>
+          ${serviceLinks.map(([label, path]) => internalLink(path, escapeHtml(label))).join('')}
+        </div>
+        <div>
+          <h3>${escapeHtml(copy.footer.information)}</h3>
+          ${infoLinks.map(([label, path]) => internalLink(path, escapeHtml(label))).join('')}
+          <div class="footer-social-meta">
+            <span>${escapeHtml(copy.footer.socialUpdates)}:</span>
+            <p>${socialEntries.map(([name, url]) => url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${escapeHtml(name)}</a>` : `<span>${escapeHtml(name)}</span>`).join(' · ')}</p>
+          </div>
+        </div>
       </div>
       <div class="container footer-bottom">
         <span>© ${new Date().getFullYear()} ${escapeHtml(copy.footer.copyright)}</span>
@@ -132,7 +174,7 @@ function renderFooter(copy) {
     </footer>`
 }
 
-function renderPageHeader(copy, page, path) {
+function renderPageHeader(copy, page) {
   return `
     <header class="page-header-standard foundation-page-header">
       <nav class="breadcrumb-nav" aria-label="${escapeHtml(copy.common.breadcrumbs)}">
@@ -151,18 +193,14 @@ function renderSectionHeading(eyebrow, title, copy = '') {
 function renderHome(copy) {
   const pageCopy = copy.home
   const contact = FOUNDATION_CONFIG.contact
-  const heroStyle = heroImage
-    ? ` style="--hero-image: url('${escapeHtml(publicAsset(heroImage))}')"`
-    : ''
-  const heroImageNote = heroImage
-    ? ''
-    : `<p class="foundation-hero-photo-placeholder" role="note">${escapeHtml(pageCopy.heroPhotoPlaceholder)}</p>`
+  const heroStyle = ` style="--hero-image: url('${escapeHtml(publicAsset(heroImage))}')"`
 
   return {
     title: pageCopy.seoTitle,
     description: pageCopy.seoDescription,
     content: `
       <div class="foundation-home">
+        <!-- 1. Hero Section -->
         <section class="foundation-hero"${heroStyle} aria-labelledby="home-title">
           <div class="container foundation-hero-content">
             <div class="foundation-hero-copy">
@@ -171,31 +209,70 @@ function renderHome(copy) {
               <p>${escapeHtml(pageCopy.heroCopy)}</p>
               <div class="foundation-hero-actions">
                 ${internalLink('/donate', escapeHtml(copy.common.supportMission), 'button button-primary')}
-                ${internalLink('/donate', escapeHtml(pageCopy.donateNow), 'button button-hero-outline')}
+                ${internalLink('/donate#payment-section', escapeHtml(copy.common.donateNow), 'button button-hero-outline')}
               </div>
             </div>
           </div>
-          ${heroImageNote}
         </section>
 
+        <!-- 2. Introduction to ShubhSadi -->
         <section class="foundation-intro section-pad">
           <div class="container foundation-intro-grid">
-            <div><p class="eyebrow">${escapeHtml(pageCopy.introEyebrow)}</p><h2>${escapeHtml(pageCopy.introTitle)}</h2></div>
-            <div class="foundation-intro-copy"><p>${escapeHtml(pageCopy.introCopy)}</p>${internalLink('/about', `${escapeHtml(pageCopy.missionLink)} <span aria-hidden="true">${escapeHtml(copy.common.arrow)}</span>`, 'text-link')}</div>
-          </div>
-        </section>
-
-        <section class="foundation-mission section-pad">
-          <div class="container">
-            ${renderSectionHeading(pageCopy.missionEyebrow, pageCopy.missionTitle, pageCopy.missionCopy)}
-            <figure class="foundation-mission-image">${image(foundationImage, pageCopy.missionImageAlt)}<figcaption>${escapeHtml(copy.common.illustrative)}</figcaption></figure>
-            <div class="foundation-mission-grid">
-              <article class="foundation-statement-card"><span class="statement-mark" aria-hidden="true">01</span><p class="eyebrow">${escapeHtml(pageCopy.missionLabel)}</p><h3>${escapeHtml(pageCopy.missionCardTitle)}</h3><p>${escapeHtml(pageCopy.missionCardCopy)}</p></article>
-              <article class="foundation-statement-card foundation-statement-card-dark"><span class="statement-mark" aria-hidden="true">02</span><p class="eyebrow">${escapeHtml(pageCopy.visionLabel)}</p><h3>${escapeHtml(pageCopy.visionCardTitle)}</h3><p>${escapeHtml(pageCopy.visionCardCopy)}</p></article>
+            <div>
+              <p class="eyebrow">${escapeHtml(pageCopy.introEyebrow)}</p>
+              <h2>${escapeHtml(pageCopy.introTitle)}</h2>
+            </div>
+            <div class="foundation-intro-copy">
+              <p>${escapeHtml(pageCopy.introCopy)}</p>
+              <div class="welfare-distinction-note" role="note">
+                <span aria-hidden="true">✦</span>
+                <span>${escapeHtml(pageCopy.introDistinction)}</span>
+              </div>
+              ${internalLink('/about', `${escapeHtml(pageCopy.missionLink)} <span aria-hidden="true">${escapeHtml(copy.common.arrow)}</span>`, 'text-link')}
             </div>
           </div>
         </section>
 
+        <!-- 3. Our Mission & Vision -->
+        <section class="foundation-mission section-pad">
+          <div class="container">
+            ${renderSectionHeading(pageCopy.missionEyebrow, pageCopy.missionTitle, pageCopy.missionCopy)}
+            <div class="foundation-mission-layout">
+              <figure class="foundation-mission-image">${image(missionImage, pageCopy.missionImageAlt)}</figure>
+              <div class="foundation-mission-grid">
+                <article class="foundation-statement-card">
+                  <span class="statement-mark" aria-hidden="true">01</span>
+                  <p class="eyebrow">${escapeHtml(pageCopy.missionLabel)}</p>
+                  <h3>${escapeHtml(pageCopy.missionCardTitle)}</h3>
+                  <p>${escapeHtml(pageCopy.missionCardCopy)}</p>
+                </article>
+                <article class="foundation-statement-card foundation-statement-card-dark">
+                  <span class="statement-mark" aria-hidden="true">02</span>
+                  <p class="eyebrow">${escapeHtml(pageCopy.visionLabel)}</p>
+                  <h3>${escapeHtml(pageCopy.visionCardTitle)}</h3>
+                  <p>${escapeHtml(pageCopy.visionCardCopy)}</p>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Why ShubhSadi? -->
+        <section class="foundation-why section-pad">
+          <div class="container">
+            ${renderSectionHeading(pageCopy.whyEyebrow, pageCopy.whyTitle, pageCopy.whyCopy)}
+            <div class="why-pillars-grid">
+              ${pageCopy.whyPoints.map(([title, desc], index) => `
+                <article class="why-pillar-card">
+                  <span class="why-pillar-num">0${index + 1}</span>
+                  <h3>${escapeHtml(title)}</h3>
+                  <p>${escapeHtml(desc)}</p>
+                </article>`).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Our Services -->
         <section class="foundation-services section-pad">
           <div class="container">
             ${renderSectionHeading(pageCopy.servicesEyebrow, pageCopy.servicesTitle, pageCopy.servicesCopy)}
@@ -203,14 +280,40 @@ function renderHome(copy) {
               ${pageCopy.services.map((service, index) => `
                 <article class="foundation-service-card">
                   <div class="foundation-service-image">${image(serviceImages[index], service.alt)}</div>
-                  <span class="service-number">0${index + 1}</span><span class="service-icon" aria-hidden="true">${serviceIcons[index]}</span>
-                  <h3>${escapeHtml(service.title)}</h3><p>${escapeHtml(service.description)}</p>
+                  <div class="foundation-service-body">
+                    <div class="service-card-meta">
+                      <span class="service-icon" aria-hidden="true">${serviceIcons[index]}</span>
+                      <span class="service-number">0${index + 1}</span>
+                    </div>
+                    <h3>${escapeHtml(service.title)}</h3>
+                    <p>${escapeHtml(service.description)}</p>
+                  </div>
                 </article>`).join('')}
             </div>
             <div class="foundation-section-action">${internalLink('/services', escapeHtml(pageCopy.servicesAction), 'button button-outline')}</div>
           </div>
         </section>
 
+        <!-- 6. Samuhik Vivah Spotlight -->
+        <section class="foundation-samuhik section-pad" id="samuhik-vivah">
+          <div class="container samuhik-spotlight-grid">
+            <figure class="samuhik-spotlight-media">${image(samuhikVivahImage, pageCopy.services[3].alt)}</figure>
+            <div class="samuhik-spotlight-copy">
+              <p class="eyebrow">${escapeHtml(pageCopy.samuhikEyebrow)}</p>
+              <h2>${escapeHtml(pageCopy.samuhikTitle)}</h2>
+              <p>${escapeHtml(pageCopy.samuhikCopy)}</p>
+              <ul class="samuhik-points">
+                ${pageCopy.samuhikPoints.map((point) => `<li><span aria-hidden="true">✦</span><span>${escapeHtml(point)}</span></li>`).join('')}
+              </ul>
+              <div class="samuhik-actions">
+                ${internalLink('/services', escapeHtml(pageCopy.samuhikAction), 'button button-primary')}
+                ${internalLink('/donate', escapeHtml(copy.common.supportMission), 'button button-outline')}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Community & Wedding Photographs -->
         <section class="foundation-gallery section-pad">
           <div class="container">
             <div class="foundation-gallery-heading">
@@ -218,29 +321,42 @@ function renderHome(copy) {
               ${internalLink('/impact', `${escapeHtml(pageCopy.viewGallery)} <span aria-hidden="true">${escapeHtml(copy.common.arrow)}</span>`, 'text-link gallery-view-link')}
             </div>
             <div class="foundation-gallery-grid">
-              ${impactImages.map((path, index) => `
+              ${impactImages.slice(0, 4).map((imgItem, index) => `
                 <figure class="foundation-gallery-item">
-                  ${image(path, copy.pages.impact.gallery[index][1])}
-                  <figcaption>${escapeHtml(copy.common.illustrative)}</figcaption>
+                  ${image(imgItem, copy.pages.impact.gallery[index][1])}
+                  <figcaption>${escapeHtml(copy.pages.impact.gallery[index][0])}</figcaption>
                 </figure>`).join('')}
             </div>
           </div>
         </section>
 
+        <!-- 8. Support Our Mission / Donation CTA -->
         <section class="foundation-contribution section-pad">
           <div class="container foundation-contribution-inner">
-            <figure class="foundation-contribution-visual">${image(donationImage, pageCopy.donationImageAlt)}<figcaption>${escapeHtml(copy.common.illustrative)}</figcaption></figure>
-            <div class="foundation-contribution-copy"><p class="eyebrow">${escapeHtml(pageCopy.contributionEyebrow)}</p><h2>${escapeHtml(pageCopy.contributionTitle)}</h2><p>${escapeHtml(pageCopy.contributionCopy)}</p></div>
-            ${internalLink('/donate', escapeHtml(copy.common.donationInfo), 'button button-primary')}
+            <figure class="foundation-contribution-visual">${image(donationImage, pageCopy.donationImageAlt)}</figure>
+            <div class="foundation-contribution-copy">
+              <p class="eyebrow">${escapeHtml(pageCopy.contributionEyebrow)}</p>
+              <h2>${escapeHtml(pageCopy.contributionTitle)}</h2>
+              <p>${escapeHtml(pageCopy.contributionCopy)}</p>
+            </div>
+            <div class="foundation-contribution-cta">
+              ${internalLink('/donate', escapeHtml(copy.common.donationInfo), 'button button-saffron')}
+            </div>
           </div>
         </section>
 
+        <!-- 9. Contact Strip -->
         <section class="foundation-contact-strip section-pad">
           <div class="container foundation-contact-inner">
-            <div><p class="eyebrow">${escapeHtml(pageCopy.contactEyebrow)}</p><h2>${escapeHtml(pageCopy.contactTitle)}</h2><p>${escapeHtml(pageCopy.contactCopy)}</p></div>
+            <div>
+              <p class="eyebrow">${escapeHtml(pageCopy.contactEyebrow)}</p>
+              <h2>${escapeHtml(pageCopy.contactTitle)}</h2>
+              <p>${escapeHtml(pageCopy.contactCopy)}</p>
+            </div>
             <div class="foundation-contact-placeholders">
               <p><strong>${escapeHtml(pageCopy.phone)}</strong><span>${escapeHtml(contact.phone || copy.common.toBeProvided)}</span></p>
               <p><strong>${escapeHtml(pageCopy.email)}</strong><span>${escapeHtml(contact.email || copy.common.toBeProvided)}</span></p>
+              <p><strong>${escapeHtml(pageCopy.address)}</strong><span>${escapeHtml(contact.address || copy.common.toBeProvided)}</span></p>
               ${internalLink('/contact', `${escapeHtml(copy.common.contactInfo)} <span aria-hidden="true">${escapeHtml(copy.common.arrow)}</span>`, 'text-link')}
             </div>
           </div>
@@ -261,12 +377,71 @@ function renderAbout(copy, page) {
   return `
     <div class="foundation-info-body">
       <div class="about-feature-grid">
-        <div><h2>${escapeHtml(page.introHeading)}</h2>${page.introParagraphs.map((text) => `<p>${escapeHtml(text)}</p>`).join('')}</div>
-        <figure class="about-feature-image">${image(aboutImage, page.imageAlt)}<figcaption>${escapeHtml(copy.common.illustrative)}</figcaption></figure>
+        <div>
+          <h2>${escapeHtml(page.introHeading)}</h2>
+          ${page.introParagraphs.map((text) => `<p>${escapeHtml(text)}</p>`).join('')}
+        </div>
+        <figure class="about-feature-image">${image(aboutImage, page.imageAlt)}</figure>
       </div>
-      <aside class="info-note-card about-commitment-card"><p class="eyebrow">${escapeHtml(page.commitmentEyebrow)}</p><h3>${escapeHtml(page.commitmentTitle)}</h3><p>${escapeHtml(page.commitmentCopy)}</p></aside>
+
+      <aside class="info-note-card about-commitment-card">
+        <p class="eyebrow">${escapeHtml(page.purposeEyebrow)}</p>
+        <h3>${escapeHtml(page.purposeTitle)}</h3>
+        <p>${escapeHtml(page.purposeCopy)}</p>
+      </aside>
+
+      <div class="foundation-mission-grid about-vision-grid">
+        <article class="foundation-statement-card">
+          <span class="statement-mark" aria-hidden="true">01</span>
+          <p class="eyebrow">${escapeHtml(page.missionLabel)}</p>
+          <h3>${escapeHtml(page.missionTitle)}</h3>
+          <p>${escapeHtml(page.missionCopy)}</p>
+        </article>
+        <article class="foundation-statement-card foundation-statement-card-dark">
+          <span class="statement-mark" aria-hidden="true">02</span>
+          <p class="eyebrow">${escapeHtml(page.visionLabel)}</p>
+          <h3>${escapeHtml(page.visionTitle)}</h3>
+          <p>${escapeHtml(page.visionCopy)}</p>
+        </article>
+      </div>
+
       <h2 class="subsection-title">${escapeHtml(page.valuesHeading)}</h2>
-      <div class="value-card-grid">${page.values.map(([title, text]) => `<article class="value-card"><span aria-hidden="true">✦</span><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></article>`).join('')}</div>
+      <div class="value-card-grid">
+        ${page.values.map(([title, text]) => `
+          <article class="value-card">
+            <span aria-hidden="true">✦</span>
+            <h3>${escapeHtml(title)}</h3>
+            <p>${escapeHtml(text)}</p>
+          </article>`).join('')}
+      </div>
+
+      <section class="about-how-help">
+        <div class="section-inline-head">
+          <p class="eyebrow">${escapeHtml(page.howHelpEyebrow)}</p>
+          <h2>${escapeHtml(page.howHelpHeading)}</h2>
+        </div>
+        <div class="how-help-grid">
+          ${page.howHelpItems.map(([title, desc], idx) => `
+            <article class="how-help-item">
+              <span>0${idx + 1}</span>
+              <div>
+                <h3>${escapeHtml(title)}</h3>
+                <p>${escapeHtml(desc)}</p>
+              </div>
+            </article>`).join('')}
+        </div>
+      </section>
+
+      <section class="how-support-card">
+        <p class="eyebrow">${escapeHtml(page.ctaEyebrow)}</p>
+        <h2>${escapeHtml(page.ctaTitle)}</h2>
+        <p>${escapeHtml(page.ctaCopy)}</p>
+        <div class="inline-btn-group">
+          ${internalLink('/services', escapeHtml(copy.nav.services), 'button button-outline')}
+          ${internalLink('/donate', escapeHtml(copy.common.supportMission), 'button button-primary')}
+        </div>
+      </section>
+
       <p class="content-disclaimer about-disclaimer">${escapeHtml(page.disclaimer)}</p>
     </div>`
 }
@@ -274,15 +449,27 @@ function renderAbout(copy, page) {
 function renderServices(copy, page) {
   return `
     <div class="foundation-info-body">
-      <p class="content-disclaimer">${escapeHtml(page.disclaimer)}</p>
+      <div class="content-disclaimer" role="note">${escapeHtml(page.disclaimer)}</div>
       <div class="service-detail-grid">
         ${page.services.map((service, index) => `
           <article class="service-detail-card">
-            <div class="service-detail-image">${image(serviceImages[index], service.alt)}<span>${escapeHtml(copy.common.illustrative)}</span></div>
-            <div class="service-detail-copy"><span class="service-icon" aria-hidden="true">${serviceIcons[index]}</span><h2>${escapeHtml(service.title)}</h2><p>${escapeHtml(service.description)}</p></div>
+            <div class="service-detail-image">${image(serviceImages[index], service.alt)}</div>
+            <div class="service-detail-copy">
+              <div class="service-card-meta">
+                <span class="service-icon" aria-hidden="true">${serviceIcons[index]}</span>
+                <span class="service-number">0${index + 1}</span>
+              </div>
+              <h2>${escapeHtml(service.title)}</h2>
+              <p>${escapeHtml(service.description)}</p>
+            </div>
           </article>`).join('')}
       </div>
-      <section class="how-support-card"><p class="eyebrow">${escapeHtml(page.supportEyebrow)}</p><h2>${escapeHtml(page.supportTitle)}</h2><p>${escapeHtml(page.supportCopy)}</p>${internalLink('/donate', escapeHtml(page.supportAction), 'button button-primary')}</section>
+      <section class="how-support-card">
+        <p class="eyebrow">${escapeHtml(page.supportEyebrow)}</p>
+        <h2>${escapeHtml(page.supportTitle)}</h2>
+        <p>${escapeHtml(page.supportCopy)}</p>
+        ${internalLink('/donate', escapeHtml(page.supportAction), 'button button-primary')}
+      </section>
     </div>`
 }
 
@@ -292,14 +479,47 @@ function renderImpact(copy, page) {
       <div class="content-disclaimer" role="note">${escapeHtml(page.disclaimer)}</div>
       <div class="impact-gallery-grid">
         ${page.gallery.map(([caption, alt], index) => `
-          <figure class="impact-gallery-item">${image(impactImages[index], alt)}<figcaption>${escapeHtml(caption)}<span>${escapeHtml(copy.common.illustrative)}</span></figcaption></figure>`).join('')}
+          <figure class="impact-gallery-item">
+            <div class="impact-gallery-media">${image(impactImages[index], alt)}</div>
+            <figcaption>${escapeHtml(caption)}</figcaption>
+          </figure>`).join('')}
       </div>
-      <section class="future-stories-card"><span class="future-stories-mark" aria-hidden="true">✦</span><div><p class="eyebrow">${escapeHtml(page.futureEyebrow)}</p><h2>${escapeHtml(page.futureTitle)}</h2><p>${escapeHtml(page.futureCopy)}</p></div></section>
+
+      <section class="impact-reflections">
+        <div class="section-inline-head">
+          <p class="eyebrow">${escapeHtml(page.reflectionsEyebrow)}</p>
+          <h2>${escapeHtml(page.reflectionsTitle)}</h2>
+        </div>
+        <div class="impact-reflections-grid">
+          ${page.reflections.map(([title, text], index) => `
+            <article class="impact-reflection-card">
+              <span>0${index + 1}</span>
+              <h3>${escapeHtml(title)}</h3>
+              <p>${escapeHtml(text)}</p>
+            </article>`).join('')}
+        </div>
+      </section>
+
+      <section class="future-stories-card">
+        <span class="future-stories-mark" aria-hidden="true">✦</span>
+        <div>
+          <p class="eyebrow">${escapeHtml(page.futureEyebrow)}</p>
+          <h2>${escapeHtml(page.futureTitle)}</h2>
+          <p>${escapeHtml(page.futureCopy)}</p>
+        </div>
+      </section>
     </div>`
 }
 
 function renderPolicy(page) {
-  return `<div class="foundation-info-body policy-copy">${page.sections.map((section) => `<section><h2>${escapeHtml(section.title)}</h2><ul>${section.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></section>`).join('')}</div>`
+  return `
+    <div class="foundation-info-body policy-copy">
+      ${page.sections.map((section) => `
+        <section class="policy-section-card">
+          <h2>${escapeHtml(section.title)}</h2>
+          <ul>${section.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+        </section>`).join('')}
+    </div>`
 }
 
 function renderSimplePage(copy, path) {
@@ -316,7 +536,17 @@ function renderSimplePage(copy, path) {
   return {
     title: `${page.eyebrow} | ${copy.common.brand}`,
     description: page.description,
-    content: `<section class="foundation-info-page foundation-info-page-${pageKey}"><div class="container">${renderPageHeader(copy, page, path)}${body}<div class="foundation-page-actions">${internalLink('/', escapeHtml(copy.common.backHome), 'button button-outline')}${internalLink('/donate', escapeHtml(copy.common.supportMission), 'button button-primary')}</div></div></section>`,
+    content: `
+      <section class="foundation-info-page foundation-info-page-${pageKey}">
+        <div class="container">
+          ${renderPageHeader(copy, page)}
+          ${body}
+          <div class="foundation-page-actions">
+            ${internalLink('/', escapeHtml(copy.common.backHome), 'button button-outline')}
+            ${internalLink('/donate', escapeHtml(copy.common.supportMission), 'button button-primary')}
+          </div>
+        </div>
+      </section>`,
     structuredData: {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
@@ -328,45 +558,256 @@ function renderSimplePage(copy, path) {
   }
 }
 
+const copyIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`
+const checkIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`
+const downloadIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`
+
+const bankFieldIcons = {
+  accountHolderName: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
+  accountNumber: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>`,
+  ifscCode: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>`,
+  bankName: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="22" x2="21" y2="22"></line><line x1="6" y1="18" x2="6" y2="11"></line><line x1="10" y1="18" x2="10" y2="11"></line><line x1="14" y1="18" x2="14" y2="11"></line><line x1="18" y1="18" x2="18" y2="11"></line><polygon points="12 2 20 7 4 7"></polygon></svg>`,
+  upiId: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>`,
+}
+
+function formatAllBankDetails(details) {
+  return [
+    `Beneficiary Name: ${details.accountHolderName}`,
+    `Account Number: ${details.accountNumber}`,
+    `IFSC Code: ${details.ifscCode}`,
+    `Bank Name: ${details.bankName}`,
+    `UPI ID: ${details.upiId}`,
+  ].join('\n')
+}
+
+async function copyTextToClipboard(text) {
+  if (!text) return false
+  if (window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // Fallback to execCommand below
+    }
+  }
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.left = '-9999px'
+  textarea.style.top = '0'
+  document.body.appendChild(textarea)
+  try {
+    textarea.focus()
+    textarea.select()
+    textarea.setSelectionRange(0, text.length)
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    document.body.removeChild(textarea)
+  }
+}
+
 function renderDonation(copy) {
   const page = copy.donate
   const payment = FOUNDATION_CONFIG.donation
+  const details = payment.paymentDetails
+  const highlightedKeys = new Set(['accountNumber', 'upiId'])
   return {
     title: page.seoTitle,
     description: page.seoDescription,
     content: `
-      <section class="foundation-info-page donation-page"><div class="container">
-        ${renderPageHeader(copy, { eyebrow: page.eyebrow, title: page.title, lead: page.lead }, '/donate')}
-        <section class="donation-purpose-grid">
-          <article class="donation-purpose-card"><p class="eyebrow">${escapeHtml(page.purposeEyebrow)}</p><h2>${escapeHtml(page.purposeTitle)}</h2><p>${escapeHtml(page.purposeCopy)}</p></article>
-          <article class="donation-uses-card"><p class="eyebrow">${escapeHtml(page.usesEyebrow)}</p><h2>${escapeHtml(page.usesTitle)}</h2><p>${escapeHtml(page.usesDisclaimer)}</p></article>
-        </section>
-        <section class="donation-use-section" aria-label="${escapeHtml(page.usesEyebrow)}"><div class="donation-use-grid">
-          ${page.useCards.map(([title, description, alt], index) => `<article class="donation-use-card"><div class="donation-use-image">${image(serviceImages[index], alt)}</div><div class="donation-use-copy"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(description)}</p></div></article>`).join('')}
-        </div></section>
-        <figure class="donation-story-image">${image(donationImage, copy.home.donationImageAlt)}<figcaption>${escapeHtml(copy.common.illustrative)}</figcaption></figure>
-        <div class="donation-verification-note" role="note"><strong>${escapeHtml(page.verifyTitle)}</strong><span>${escapeHtml(page.verifyCopy)}</span></div>
-        <section class="donation-payment-grid" id="payment-section" aria-label="${escapeHtml(page.bankTitle)}">
-          <article class="donation-payment-card qr-payment-card">
-            <div class="donation-card-heading"><p class="eyebrow">${escapeHtml(page.qrEyebrow)}</p><h2>${escapeHtml(page.qrTitle)}</h2><p>${escapeHtml(page.qrCopy)}</p></div>
-            <figure class="donation-qr-frame"><img class="donation-qr-image" src="${escapeHtml(publicAsset(payment.qrImagePath))}" alt="${escapeHtml(page.qrAlt)}" width="584" height="584" loading="eager" decoding="async"><figcaption>${escapeHtml(page.qrCaption)}</figcaption></figure>
-            <p class="donation-payment-disclaimer">${escapeHtml(page.qrDisclaimer)}</p>
-          </article>
-          <article class="donation-payment-card bank-payment-card">
-            <div class="donation-card-heading"><p class="eyebrow">${escapeHtml(page.bankEyebrow)}</p><h2>${escapeHtml(page.bankTitle)}</h2><p>${escapeHtml(page.bankCopy)}</p></div>
-            <dl class="payment-details-list">${page.bankFields.map(([label, key]) => `<div class="payment-detail-row"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(payment.paymentDetails[key] || page.pending)}</dd></div>`).join('')}</dl>
-            <p class="donation-payment-disclaimer">${escapeHtml(page.bankDisclaimer)}</p>
-          </article>
-        </section>
-        <section class="donation-trust-section" id="transparency">
-          <div class="donation-trust-heading"><p class="eyebrow">${escapeHtml(page.trustEyebrow)}</p><h2>${escapeHtml(page.trustTitle)}</h2><p>${escapeHtml(page.trustCopy)}</p></div>
-          <div class="transparency-points">${page.trustPoints.map(([title, text], index) => `<article><span aria-hidden="true">0${index + 1}</span><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></article>`).join('')}</div>
-        </section>
-        <section class="donation-faq-section" id="faq"><header class="donation-faq-heading"><p class="eyebrow">${escapeHtml(page.faqEyebrow)}</p><h2>${escapeHtml(page.faqTitle)}</h2></header><div class="donation-faq-list">
-          ${page.faqs.map(([question, answer], index) => `<article class="donation-faq-item"><h3><button type="button" class="donation-faq-question" data-faq-toggle aria-expanded="false" aria-controls="donation-faq-answer-${index}"><span>${escapeHtml(question)}</span><span aria-hidden="true">+</span></button></h3><p class="donation-faq-answer" id="donation-faq-answer-${index}" hidden>${escapeHtml(answer)}</p></article>`).join('')}
-        </div></section>
-        <section class="donation-contact-cta"><div><p class="eyebrow">${escapeHtml(page.contactEyebrow)}</p><h2>${escapeHtml(page.contactTitle)}</h2><p>${escapeHtml(page.contactCopy)}</p></div>${internalLink('/contact', escapeHtml(copy.common.contactInfo), 'button button-outline')}</section>
-      </div></section>`,
+      <section class="foundation-info-page donation-page">
+        <div class="container">
+          ${renderPageHeader(copy, { eyebrow: page.eyebrow, title: page.title, lead: page.lead })}
+
+          <section class="donation-overview-grid">
+            <div class="donation-overview-copy">
+              <article class="donation-purpose-card">
+                <p class="eyebrow">${escapeHtml(page.purposeEyebrow)}</p>
+                <h2>${escapeHtml(page.purposeTitle)}</h2>
+                <p>${escapeHtml(page.purposeCopy)}</p>
+              </article>
+              <article class="donation-uses-card">
+                <p class="eyebrow">${escapeHtml(page.usesEyebrow)}</p>
+                <h2>${escapeHtml(page.usesTitle)}</h2>
+                <p>${escapeHtml(page.usesDisclaimer)}</p>
+              </article>
+            </div>
+            <figure class="donation-story-image">${image(donationImage, copy.home.donationImageAlt)}</figure>
+          </section>
+
+          <section class="donation-use-section" aria-label="${escapeHtml(page.usesEyebrow)}">
+            <div class="donation-use-grid">
+              ${page.useCards.map(([title, description, alt], index) => `
+                <article class="donation-use-card">
+                  <div class="donation-use-image">${image(serviceImages[index], alt)}</div>
+                  <div class="donation-use-copy">
+                    <h2>${escapeHtml(title)}</h2>
+                    <p>${escapeHtml(description)}</p>
+                  </div>
+                </article>`).join('')}
+            </div>
+          </section>
+
+          <div class="donation-verification-note" role="note">
+            <strong>${escapeHtml(page.verifyTitle)}:</strong>
+            <span>${escapeHtml(page.verifyCopy)}</span>
+          </div>
+
+          <section class="donation-payment-grid" id="payment-section" aria-label="${escapeHtml(page.bankTitle)}">
+            <article class="donation-payment-card qr-payment-card">
+              <div class="donation-card-heading">
+                <p class="eyebrow">${escapeHtml(page.qrEyebrow)}</p>
+                <h2>${escapeHtml(page.qrTitle)}</h2>
+                <p>${escapeHtml(page.qrCopy)}</p>
+              </div>
+              <figure class="donation-qr-frame">
+                <img class="donation-qr-image" src="${escapeHtml(publicAsset(payment.qrImagePath))}" alt="${escapeHtml(page.qrAlt)}" width="597" height="597" loading="eager" decoding="async">
+                <figcaption>${escapeHtml(page.qrCaption)}</figcaption>
+              </figure>
+
+              <div class="direct-upi-box">
+                <div class="direct-upi-header">
+                  ${bankFieldIcons.upiId}
+                  <h3>${escapeHtml(page.directUpiHeading)}</h3>
+                </div>
+                <p class="direct-upi-instruction">${escapeHtml(page.directUpiInstruction)}</p>
+                <div class="direct-upi-row">
+                  <div class="direct-upi-meta">
+                    <span class="direct-upi-label">${escapeHtml(page.upiIdLabel)}</span>
+                    <code class="direct-upi-value">${escapeHtml(details.upiId)}</code>
+                  </div>
+                  <button
+                    type="button"
+                    class="copy-field-btn"
+                    data-copy-value="${escapeHtml(details.upiId)}"
+                    data-copy-field-label="${escapeHtml(page.upiIdLabel)}"
+                    aria-label="${escapeHtml(`${page.copyLabel} ${page.upiIdLabel}`)}"
+                  >
+                    ${copyIconSvg}
+                    <span class="copy-btn-text">${escapeHtml(page.copyLabel)}</span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="donation-payment-disclaimer">${escapeHtml(page.qrDisclaimer)}</p>
+            </article>
+
+            <article class="donation-payment-card bank-payment-card">
+              <div>
+                <div class="donation-card-heading">
+                  <p class="eyebrow">${escapeHtml(page.bankEyebrow)}</p>
+                  <h2>${escapeHtml(page.bankTitle)}</h2>
+                  <p>${escapeHtml(page.bankCopy)}</p>
+                </div>
+
+                <div class="payment-details-list" role="list">
+                  ${page.bankFields.map(([label, key]) => {
+                    const rawValue = details[key] || page.pending
+                    const isHighlight = highlightedKeys.has(key)
+                    const isMono = key === 'accountNumber' || key === 'ifscCode' || key === 'upiId'
+                    return `
+                      <div class="payment-detail-row${isHighlight ? ' is-highlighted' : ''}" role="listitem">
+                        <div class="payment-detail-info">
+                          <span class="payment-detail-label">
+                            ${bankFieldIcons[key] || ''}
+                            <span>${escapeHtml(label)}</span>
+                          </span>
+                          <span class="payment-detail-value${isMono ? ' is-mono' : ''}">${escapeHtml(rawValue)}</span>
+                        </div>
+                        <button
+                          type="button"
+                          class="copy-field-btn"
+                          data-copy-value="${escapeHtml(rawValue)}"
+                          data-copy-field-label="${escapeHtml(label)}"
+                          aria-label="${escapeHtml(`${page.copyLabel} ${label}`)}"
+                        >
+                          ${copyIconSvg}
+                          <span class="copy-btn-text">${escapeHtml(page.copyLabel)}</span>
+                        </button>
+                      </div>`
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="bank-card-actions">
+                <div id="copy-feedback-banner" class="copy-feedback-banner" role="status" aria-live="polite" hidden></div>
+                <button
+                  type="button"
+                  class="button button-primary copy-all-btn"
+                  data-copy-all
+                >
+                  ${copyIconSvg}
+                  <span class="copy-btn-text">${escapeHtml(page.copyAllLabel)}</span>
+                </button>
+                <button
+                  type="button"
+                  class="button button-outline download-bank-btn"
+                  data-download-bank
+                >
+                  ${downloadIconSvg}
+                  <span>${escapeHtml(page.downloadTxtLabel)}</span>
+                </button>
+                <p class="donation-payment-disclaimer">${escapeHtml(page.bankDisclaimer)}</p>
+              </div>
+            </article>
+          </section>
+
+          <section class="donation-trust-section" id="transparency">
+            <div class="donation-trust-heading">
+              <p class="eyebrow">${escapeHtml(page.trustEyebrow)}</p>
+              <h2>${escapeHtml(page.trustTitle)}</h2>
+              <p>${escapeHtml(page.trustCopy)}</p>
+            </div>
+            <div class="transparency-points">
+              ${page.trustPoints.map(([title, text], index) => `
+                <article>
+                  <span aria-hidden="true">0${index + 1}</span>
+                  <h3>${escapeHtml(title)}</h3>
+                  <p>${escapeHtml(text)}</p>
+                </article>`).join('')}
+            </div>
+          </section>
+
+          <section class="donation-faq-section" id="faq">
+            <header class="donation-faq-heading">
+              <p class="eyebrow">${escapeHtml(page.faqEyebrow)}</p>
+              <h2>${escapeHtml(page.faqTitle)}</h2>
+            </header>
+            <div class="donation-faq-list">
+              ${page.faqs.map(([question, answer], index) => `
+                <article class="donation-faq-item">
+                  <h3>
+                    <button type="button" class="donation-faq-question" data-faq-toggle aria-expanded="false" aria-controls="donation-faq-answer-${index}">
+                      <span>${escapeHtml(question)}</span>
+                      <span aria-hidden="true">+</span>
+                    </button>
+                  </h3>
+                  <p class="donation-faq-answer" id="donation-faq-answer-${index}" hidden>${escapeHtml(answer)}</p>
+                </article>`).join('')}
+            </div>
+          </section>
+
+          <section class="donation-contact-cta">
+            <div>
+              <p class="eyebrow">${escapeHtml(page.contactEyebrow)}</p>
+              <h2>${escapeHtml(page.contactTitle)}</h2>
+              <p>${escapeHtml(page.contactCopy)}</p>
+            </div>
+            ${internalLink('/contact', escapeHtml(copy.common.contactInfo), 'button button-outline')}
+          </section>
+        </div>
+      </section>`,
+    structuredData: {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: copy.nav.home, item: 'https://shubhsadi.com/' },
+        { '@type': 'ListItem', position: 2, name: page.eyebrow, item: 'https://shubhsadi.com/donate' },
+      ],
+    },
   }
 }
 
@@ -386,20 +827,71 @@ function renderContact(copy) {
     title: `${page.title} | ${copy.common.brand}`,
     description: page.seoDescription,
     content: `
-      <section class="foundation-info-page contact-page"><div class="container">
-        ${renderPageHeader(copy, { eyebrow: page.eyebrow, title: page.title, lead: page.lead }, '/contact')}
-        <div class="contact-information-layout">
-          <div class="contact-information-card">${page.items.map(([label, key, description]) => {
-            const value = contact[key]
-            const href = contactHref(key, value)
-            const displayed = value || copy.common.toBeProvided
-            return `<article class="contact-information-item"><span class="contact-information-icon" aria-hidden="true">${icons[key]}</span><div><h2>${escapeHtml(label)}</h2><p>${href ? `<a href="${escapeHtml(href)}"${key === 'whatsapp' ? ' target="_blank" rel="noreferrer"' : ''}>${escapeHtml(value)}</a>` : escapeHtml(displayed)}</p><small>${escapeHtml(description)}</small></div></article>`
-          }).join('')}</div>
-          <aside class="contact-next-steps"><p class="eyebrow">${escapeHtml(page.noteEyebrow)}</p><h2>${escapeHtml(page.noteTitle)}</h2><p>${escapeHtml(page.noteCopy)}</p><p>${escapeHtml(page.privacyCopy)}</p>${internalLink('/donate', escapeHtml(copy.common.donationInfo), 'button button-primary')}</aside>
+      <section class="foundation-info-page contact-page">
+        <div class="container">
+          ${renderPageHeader(copy, { eyebrow: page.eyebrow, title: page.title, lead: page.lead })}
+          <div class="contact-information-layout">
+            <div class="contact-information-card">
+              ${page.items.map(([label, key, description]) => {
+                const value = contact[key]
+                const href = contactHref(key, value)
+                const displayed = value || copy.common.toBeProvided
+                return `
+                  <article class="contact-information-item">
+                    <span class="contact-information-icon" aria-hidden="true">${icons[key]}</span>
+                    <div>
+                      <h2>${escapeHtml(label)}</h2>
+                      <p>${href ? `<a href="${escapeHtml(href)}"${key === 'whatsapp' ? ' target="_blank" rel="noreferrer"' : ''}>${escapeHtml(value)}</a>` : escapeHtml(displayed)}</p>
+                      <small>${escapeHtml(description)}</small>
+                    </div>
+                  </article>`
+              }).join('')}
+            </div>
+
+            <aside class="contact-next-steps">
+              <p class="eyebrow">${escapeHtml(page.noteEyebrow)}</p>
+              <h2>${escapeHtml(page.noteTitle)}</h2>
+              <p>${escapeHtml(page.noteCopy)}</p>
+              <p>${escapeHtml(page.privacyCopy)}</p>
+              <div class="inline-btn-group">
+                ${internalLink('/donate', escapeHtml(copy.common.donationInfo), 'button button-primary')}
+                ${internalLink('/services', escapeHtml(copy.nav.services), 'button button-outline')}
+              </div>
+            </aside>
+          </div>
+
+          <div class="contact-social-note" aria-label="${escapeHtml(page.socialTitle)}">
+            <strong>${escapeHtml(page.socialTitle)}:</strong>
+            <div class="contact-social-links">
+              ${page.social.map(([label, key]) =>
+                contact.social[key]
+                  ? `<a href="${escapeHtml(contact.social[key])}" target="_blank" rel="noreferrer">${escapeHtml(label)}</a>`
+                  : `<span>${escapeHtml(label)}: ${escapeHtml(copy.common.toBeProvided)}</span>`
+              ).join('')}
+            </div>
+          </div>
+
+          <section class="contact-enquiries">
+            <p class="eyebrow">${escapeHtml(page.enquiriesHeading)}</p>
+            <div class="contact-enquiry-grid">
+              ${page.enquiryTypes.map(([title, description]) => `
+                <article class="contact-enquiry-card">
+                  <h2>${escapeHtml(title)}</h2>
+                  <p>${escapeHtml(description)}</p>
+                </article>`).join('')}
+            </div>
+            <p class="contact-no-form">${escapeHtml(page.noForm)}</p>
+          </section>
         </div>
-        <div class="contact-social-note" aria-label="${escapeHtml(page.socialTitle)}"><strong>${escapeHtml(page.socialTitle)}</strong><div class="contact-social-links">${page.social.map(([label, key]) => contact.social[key] ? `<a href="${escapeHtml(contact.social[key])}" target="_blank" rel="noreferrer">${escapeHtml(label)}</a>` : `<span>${escapeHtml(label)}: ${escapeHtml(copy.common.toBeProvided)}</span>`).join('')}</div></div>
-        <section class="contact-enquiries"><p class="eyebrow">${escapeHtml(page.enquiriesHeading)}</p><div class="contact-enquiry-grid">${page.enquiryTypes.map(([title, description]) => `<article class="contact-enquiry-card"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(description)}</p></article>`).join('')}</div><p class="contact-no-form">${escapeHtml(page.noForm)}</p></section>
-      </div></section>`,
+      </section>`,
+    structuredData: {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: copy.nav.home, item: 'https://shubhsadi.com/' },
+        { '@type': 'ListItem', position: 2, name: page.eyebrow, item: 'https://shubhsadi.com/contact' },
+      ],
+    },
   }
 }
 
@@ -409,7 +901,22 @@ function renderNotFound(copy) {
     title: `404 | ${copy.common.brand}`,
     description: page.copy,
     noindex: true,
-    content: `<section class="simple-page not-found-page"><div class="container narrow"><div class="not-found-card"><span class="not-found-badge" aria-hidden="true">404</span><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.title)}</h1><p class="hero-lede">${escapeHtml(page.copy)}</p><div class="button-row center-actions">${internalLink('/', escapeHtml(page.returnHome), 'button button-primary')}${internalLink('/services', escapeHtml(page.exploreServices), 'button button-outline')}${internalLink('/donate', `${escapeHtml(copy.common.supportMission)} ${escapeHtml(copy.common.arrow)}`, 'text-link')}</div></div></div></section>`,
+    content: `
+      <section class="simple-page not-found-page">
+        <div class="container narrow">
+          <div class="not-found-card">
+            <span class="not-found-badge" aria-hidden="true">404</span>
+            <p class="eyebrow">${escapeHtml(page.eyebrow)}</p>
+            <h1>${escapeHtml(page.title)}</h1>
+            <p class="hero-lede">${escapeHtml(page.copy)}</p>
+            <div class="button-row center-actions">
+              ${internalLink('/', escapeHtml(page.returnHome), 'button button-primary')}
+              ${internalLink('/services', escapeHtml(page.exploreServices), 'button button-outline')}
+              ${internalLink('/donate', `${escapeHtml(copy.common.supportMission)} ${escapeHtml(copy.common.arrow)}`, 'text-link')}
+            </div>
+          </div>
+        </div>
+      </section>`,
   }
 }
 
@@ -444,6 +951,17 @@ function updateSeo(page, path) {
   }
 }
 
+function scrollToHashOrTop(hash) {
+  if (hash && hash.length > 1) {
+    const targetEl = document.getElementById(hash.slice(1))
+    if (targetEl) {
+      requestAnimationFrame(() => targetEl.scrollIntoView({ behavior: 'smooth' }))
+      return
+    }
+  }
+  window.scrollTo(0, 0)
+}
+
 function render() {
   const copy = messages()
   const path = currentPath()
@@ -460,7 +978,10 @@ function render() {
     <div class="site-shell">
       ${renderHeader(copy)}
       <div class="global-floating-donate-wrapper">
-        <a data-route class="global-floating-donate-btn" href="${escapeHtml(routeHref('/donate'))}" aria-label="${escapeHtml(copy.home.donateNow)}"><span class="floating-donate-icon" aria-hidden="true">✦</span><span>${escapeHtml(copy.home.donateNow)}</span></a>
+        <a data-route class="global-floating-donate-btn" href="${escapeHtml(routeHref('/donate#payment-section'))}" aria-label="${escapeHtml(copy.floatingDonate)}">
+          <span class="floating-donate-icon" aria-hidden="true">✦</span>
+          <span>${escapeHtml(copy.floatingDonate)}</span>
+        </a>
       </div>
       <main id="main-content" class="site-main">${page.content}</main>
       ${renderFooter(copy)}
@@ -496,7 +1017,90 @@ function setLanguage(nextLanguage) {
   render()
 }
 
+let feedbackTimer = null
+
+function showCopyFeedback(message, isError = false) {
+  const banner = document.getElementById('copy-feedback-banner')
+  if (!banner) return
+  if (feedbackTimer) clearTimeout(feedbackTimer)
+  banner.textContent = isError ? message : `✓ ${message}`
+  banner.classList.toggle('is-error', isError)
+  banner.classList.toggle('is-success', !isError)
+  banner.hidden = false
+  feedbackTimer = setTimeout(() => {
+    banner.hidden = true
+  }, 3200)
+}
+
+async function handleCopyButton(button, textToCopy, doneLabel, resetLabel, successNotification) {
+  const page = messages().donate
+  const copiedOk = await copyTextToClipboard(textToCopy)
+  if (!copiedOk) {
+    showCopyFeedback(page.copyFailedMsg, true)
+    return
+  }
+
+  if (button._copyTimer) clearTimeout(button._copyTimer)
+  button.classList.add('is-copied')
+  button.innerHTML = `${checkIconSvg}<span class="copy-btn-text">${escapeHtml(doneLabel)}</span>`
+  showCopyFeedback(successNotification, false)
+
+  button._copyTimer = setTimeout(() => {
+    if (!document.body.contains(button)) return
+    button.classList.remove('is-copied')
+    button.innerHTML = `${copyIconSvg}<span class="copy-btn-text">${escapeHtml(resetLabel)}</span>`
+  }, 2400)
+}
+
+function downloadBankDetailsTxt() {
+  const details = FOUNDATION_CONFIG.donation.paymentDetails
+  const textContent = `${formatAllBankDetails(details)}\n`
+  const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'yuva-prerna-foundation-bank-details.txt'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 app.addEventListener('click', (event) => {
+  const copyBtn = event.target.closest('[data-copy-value]')
+  if (copyBtn) {
+    const page = messages().donate
+    const value = copyBtn.dataset.copyValue
+    const fieldLabel = copyBtn.dataset.copyFieldLabel || ''
+    handleCopyButton(
+      copyBtn,
+      value,
+      page.copiedLabel,
+      page.copyLabel,
+      `${fieldLabel} ${page.copiedSingleSuffix}`.trim()
+    )
+    return
+  }
+
+  const copyAllBtn = event.target.closest('[data-copy-all]')
+  if (copyAllBtn) {
+    const page = messages().donate
+    const allText = formatAllBankDetails(FOUNDATION_CONFIG.donation.paymentDetails)
+    handleCopyButton(
+      copyAllBtn,
+      allText,
+      page.copyAllDoneLabel,
+      page.copyAllLabel,
+      page.copyAllSuccessMsg
+    )
+    return
+  }
+
+  if (event.target.closest('[data-download-bank]')) {
+    downloadBankDetailsTxt()
+    return
+  }
+
   const languageButton = event.target.closest('[data-language]')
   if (languageButton) {
     setLanguage(languageButton.dataset.language)
@@ -532,20 +1136,27 @@ app.addEventListener('click', (event) => {
   const target = new URL(routeLink.href, window.location.origin)
   if (target.origin !== window.location.origin) return
   event.preventDefault()
-  if (target.pathname !== window.location.pathname) {
-    history.pushState(null, '', target.pathname)
+
+  const samePath = target.pathname === window.location.pathname
+  if (!samePath || target.hash !== window.location.hash) {
+    history.pushState(null, '', target.pathname + target.hash)
     menuOpen = false
-    render()
-    window.scrollTo(0, 0)
-  } else if (menuOpen) {
-    setMenuOpen(false)
+    if (!samePath) {
+      render()
+    } else {
+      setMenuOpen(false)
+    }
+    scrollToHashOrTop(target.hash)
+  } else {
+    if (menuOpen) setMenuOpen(false)
+    scrollToHashOrTop(target.hash)
   }
 })
 
 window.addEventListener('popstate', () => {
   menuOpen = false
   render()
-  window.scrollTo(0, 0)
+  scrollToHashOrTop(window.location.hash)
 })
 
 window.addEventListener('scroll', () => {
@@ -558,3 +1169,4 @@ document.addEventListener('keydown', (event) => {
 })
 
 render()
+scrollToHashOrTop(window.location.hash)

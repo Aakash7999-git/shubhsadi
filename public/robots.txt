@@ -1,29 +1,14 @@
-# ShubhSadi – Rishtey Jo Dil Se Judey
-# Robots directive for public crawlability while protecting private demo routes
+# ShubhSadi – A Social Welfare Initiative
+# Rishtey Jo Dil Se Judey
 
 User-agent: *
-Allow: /$
+Allow: /
 Allow: /about
-Allow: /how-it-works
-Allow: /community
-Allow: /foundation
-Allow: /pricing
-Allow: /contact
+Allow: /services
+Allow: /impact
 Allow: /donate
-Allow: /matches
-
-# Protect private account, dashboard, admin, and authentication pages
-Disallow: /dashboard/
-Disallow: /dashboard
-Disallow: /profile/
-Disallow: /profile
-Disallow: /account
-Disallow: /admin/
-Disallow: /admin
-Disallow: /login
-Disallow: /register
-Disallow: /forgot-password
-Disallow: /registration-success
+Allow: /contact
+Allow: /privacy
+Allow: /terms
 
 Sitemap: https://shubhsadi.com/sitemap.xml
-
